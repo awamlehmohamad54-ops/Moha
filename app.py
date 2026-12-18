@@ -66,7 +66,7 @@ with tab_add:
     if purchases:
         st.write("آخر العمليات:")
         last = list(reversed(purchases[-10:]))
-        st.table([{"العميل": n, "المبلغ": a, "التاريخ": d} for n, a, d in last])
+        st.table([{"العميل": n, "المبلغ": f"{a:g}", "التاريخ": d} for n, a, d in last])
     else:
         st.info("ما في مشتريات لسا. ابدأ بتسجيل أول عملية شراء.")
 
