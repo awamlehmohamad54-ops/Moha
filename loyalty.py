@@ -1,0 +1,217 @@
+# -*- coding: utf-8 -*-
+"""
+loyalty.py - منطق برنامج ولاء العملاء وتصنيفهم
+
+هذا الملف فيه كل الدوال، بدون أي واجهة.
+الواجهة (Streamlit) موجودة في app.py وبتستدعي الدوال من هون.
+
+هياكل البيانات المستخدمة ولماذا:
+- tuple : كل عملية شراء (اسم العميل، المبلغ، التاريخ) لأنها لا تتغير بعد تسجيلها.
+- list  : قائمة كل عمليات الشراء بالترتيب، لأننا نضيف عليها باستمرار.
+- set   : لاستخراج العملاء الفريدين، لأن المجموعة تحذف التكرار تلقائياً.
+- dict  : لربط كل عميل بمجموع مشترياته، وللفئات وحدودها ونسب الخصم.
+"""
+
+# ---------------------------------------------------------------
+# الثوابت: حدود الفئات ونسب الخصم (قاموس)
+# الترتيب مهم: من الأعلى إلى الأدنى
+# ---------------------------------------------------------------
+TIERS = {
+    "ذهبي": {"min_total": 1000, "discount": 0.15},
+    "فضي": {"min_total": 500, "discount": 0.10},
+    "برونزي": {"min_total": 0, "discount": 0.05},
+}
+
+
+# ---------------------------------------------------------------
+# 1) التحقق من المدخلات
+# ---------------------------------------------------------------
+def validate_name(name):
+    """ترجع الاسم بعد تنظيفه، أو ترفع ValueError إذا كان غير صالح."""
+    if not isinstance(name, str):
+        raise ValueError("اسم العميل لازم يكون نص.")
+    clean = name.strip()
+    if clean == "":
+        raise ValueError("اسم العميل فارغ. اكتب اسم العميل.")
+    if len(clean) < 2:
+        raise ValueError("اسم العميل قصير جداً (حرفين على الأقل).")
+    # الاسم ما لازم يكون أرقام فقط
+    if clean.replace(" ", "").isdigit():
+        raise ValueError("اسم العميل لا يمكن أن يكون أرقاماً فقط.")
+    return clean
+
+
+def validate_amount(amount):
+    """تحوّل المبلغ إلى رقم عشري وتتأكد إنه موجب، وإلا ترفع ValueError."""
+    try:
+        value = float(amount)
+    except (TypeError, ValueError):
+        raise ValueError("المبلغ لازم يكون رقم، مثل 25 أو 12.5")
+    if value <= 0:
+        raise ValueError("المبلغ لازم يكون أكبر من صفر.")
+    if value > 100000:
+        raise ValueError("المبلغ كبير بشكل غير منطقي (الحد 100000).")
+    return round(value, 2)
+
+
+# ---------------------------------------------------------------
+# 2) تسجيل المشتريات
+# ---------------------------------------------------------------
+def add_purchase(purchases, name, amount, date=""):
+    """
+    تضيف عملية شراء جديدة إلى القائمة.
+    purchases: list من tuples
+    ترجع الـ tuple اللي انضافت.
+    """
+    clean_name = validate_name(name)
+    clean_amount = validate_amount(amount)
+    record = (clean_name, clean_amount, str(date))  # tuple ثابتة
+    purchases.append(record)
+    return record
+
+
+# ---------------------------------------------------------------
+# 3) التحليل
+# ---------------------------------------------------------------
+def get_unique_customers(purchases):
+    """ترجع مجموعة (set) بأسماء العملاء بدون تكرار."""
+    customers = set()
+    for name, amount, date in purchases:
+        customers.add(name)
+    return customers
+
+
+def total_per_customer(purchases):
+    """ترجع قاموس: اسم العميل -> مجموع مشترياته."""
+    totals = {}
+    for name, amount, date in purchases:
+        if name in totals:
+            totals[name] += amount
+        else:
+            totals[name] = amount
+    return totals
+
+
+def count_per_customer(purchases):
+    """ترجع قاموس: اسم العميل -> عدد مرات الشراء."""
+    counts = {}
+    for name, amount, date in purchases:
+        counts[name] = counts.get(name, 0) + 1
+    return counts
+
+
+def classify_customer(total):
+    """ترجع اسم الفئة حسب مجموع المشتريات."""
+    if total < 0:
+        raise ValueError("المجموع لا يمكن أن يكون سالباً.")
+    if total >= TIERS["ذهبي"]["min_total"]:
+        return "ذهبي"
+    elif total >= TIERS["فضي"]["min_total"]:
+        return "فضي"
+    else:
+        return "برونزي"
+
+
+def get_discount(tier):
+    """ترجع نسبة الخصم للفئة (مثلاً 0.15)."""
+    if tier not in TIERS:
+        raise ValueError("فئة غير معروفة: " + str(tier))
+    return TIERS[tier]["discount"]
+
+
+def amount_to_next_tier(total):
+    """
+    ترجع (اسم الفئة التالية، المبلغ الناقص) كـ tuple.
+    إذا العميل ذهبي ترجع (None, 0).
+    """
+    tier = classify_customer(total)
+    if tier == "برونزي":
+        return ("فضي", round(TIERS["فضي"]["min_total"] - total, 2))
+    elif tier == "فضي":
+        return ("ذهبي", round(TIERS["ذهبي"]["min_total"] - total, 2))
+    return (None, 0)
+
+
+def build_report(purchases):
+    """
+    تبني تقرير لكل العملاء: قائمة قواميس مرتبة من الأعلى شراءً للأقل.
+    """
+    totals = total_per_customer(purchases)
+    counts = count_per_customer(purchases)
+    report = []
+    for name in totals:
+        total = round(totals[name], 2)
+        tier = classify_customer(total)
+        discount = get_discount(tier)
+        next_tier, missing = amount_to_next_tier(total)
+        report.append({
+            "العميل": name,
+            "عدد المشتريات": counts[name],
+            "مجموع المشتريات": total,
+            "الفئة": tier,
+            "نسبة الخصم": str(int(discount * 100)) + "%",
+            "الفئة التالية": next_tier if next_tier else "-",
+            "المبلغ الناقص": missing,
+        })
+    report.sort(key=lambda row: row["مجموع المشتريات"], reverse=True)
+    return report
+
+
+def tier_summary(purchases):
+    """ترجع قاموس: اسم الفئة -> عدد العملاء فيها."""
+    summary = {tier: 0 for tier in TIERS}
+    totals = total_per_customer(purchases)
+    for name in totals:
+        summary[classify_customer(totals[name])] += 1
+    return summary
+
+
+def apply_discount(purchases, name, invoice_amount):
+    """
+    تحسب الفاتورة الجديدة للعميل بعد الخصم حسب فئته.
+    ترجع tuple: (الفئة، نسبة الخصم، قيمة الخصم، المبلغ النهائي)
+    """
+    clean_name = validate_name(name)
+    amount = validate_amount(invoice_amount)
+    totals = total_per_customer(purchases)
+    total = totals.get(clean_name, 0)  # عميل جديد = برونزي
+    tier = classify_customer(total)
+    rate = get_discount(tier)
+    discount_value = round(amount * rate, 2)
+    final = round(amount - discount_value, 2)
+    return (tier, rate, discount_value, final)
+
+
+# ---------------------------------------------------------------
+# 4) حفظ وتحميل البيانات (ملف CSV بسيط)
+# ---------------------------------------------------------------
+def save_purchases(purchases, path):
+    """تحفظ المشتريات في ملف CSV."""
+    import csv
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["name", "amount", "date"])
+        for record in purchases:
+            writer.writerow(record)
+
+
+def load_purchases(path):
+    """
+    تقرأ المشتريات من ملف CSV.
+    السطور الخربانة بتنتجاهل وبنرجع عددها عشان ننبه المستخدم.
+    ترجع tuple: (قائمة المشتريات، عدد السطور المرفوضة)
+    """
+    import csv
+    purchases = []
+    rejected = 0
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                try:
+                    add_purchase(purchases, row.get("name"), row.get("amount"), row.get("date", ""))
+                except ValueError:
+                    rejected += 1
+    except FileNotFoundError:
+        return ([], 0)
+    return (purchases, rejected)
