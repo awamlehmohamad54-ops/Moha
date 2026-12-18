@@ -14,7 +14,7 @@ TIER_COLORS = {
 
 BASE_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap');
 
 :root{
   --ink:#12302A; --ink2:#1E4A41; --muted:#5E716B; --rule:#D6DCD5; --paper:#F2F4F1; --surface:#FFFFFF;
@@ -24,7 +24,7 @@ html, body, .stApp, [class*="st-"], button, input, textarea, select {
   font-family: "IBM Plex Sans Arabic", system-ui, sans-serif !important;
 }
 .stMainBlockContainer, .block-container { max-width: 1120px; padding-top: 1.4rem; }
-h1, h2, h3, .kufi { font-family: "Reem Kufi", serif !important; color: var(--ink); letter-spacing: 0; }
+h1, h2, h3, .kufi { font-family: "Readex Pro", sans-serif !important; color: var(--ink); letter-spacing: 0; }
 header[data-testid="stHeader"] { background: transparent; height: 0; }
 [data-testid="stToolbar"], [data-testid="stDecoration"], #MainMenu, footer { display: none !important; }
 
@@ -42,26 +42,26 @@ header[data-testid="stHeader"] { background: transparent; height: 0; }
 .band p { color: var(--mint); font-size: 18px; margin: 0; max-width: 40ch; }
 .fan { position: relative; height: 220px; }
 .fan .mini {
-  position: absolute; width: 230px; aspect-ratio: 1.586/1; border-radius: 14px; padding: 16px 18px;
-  color: #fff; font: 700 20px "Reem Kufi", serif; box-shadow: 0 20px 40px -16px rgba(0,0,0,.6);
+  position: absolute; width: 200px; aspect-ratio: 1.586/1; border-radius: 14px; padding: 16px 18px;
+  color: #fff; font: 700 20px "Readex Pro", sans-serif; box-shadow: 0 20px 40px -16px rgba(0,0,0,.6);
   display: flex; flex-direction: column; justify-content: space-between;
 }
 .fan .mini small { font: 500 13px "IBM Plex Sans Arabic"; opacity: .9; }
 .fan .mini b { font-size: 30px; }
 .fan .m1 { inset-inline-start: 0; top: 46px; transform: rotate(-9deg); }
-.fan .m2 { inset-inline-start: 70px; top: 20px; transform: rotate(-2deg); }
-.fan .m3 { inset-inline-start: 140px; top: 0; transform: rotate(6deg); }
+.fan .m2 { inset-inline-start: 100px; top: 20px; transform: rotate(-2deg); }
+.fan .m3 { inset-inline-start: 200px; top: 0; transform: rotate(6deg); }
 @media (max-width: 760px) {
   .band { grid-template-columns: 1fr; padding: 30px 22px; }
-  .fan { height: 170px; } .fan .mini { width: 170px; font-size: 16px; } .fan .mini b { font-size: 22px; }
-  .fan .m2 { inset-inline-start: 50px; } .fan .m3 { inset-inline-start: 100px; }
+  .fan { height: 170px; } .fan .mini { width: 150px; font-size: 15px; padding: 12px 14px; } .fan .mini b { font-size: 22px; }
+  .fan .m2 { inset-inline-start: 80px; } .fan .m3 { inset-inline-start: 160px; }
 }
 
 /* ===== شريط الأرقام ===== */
 .ledger { display: grid; grid-template-columns: repeat(6, 1fr); margin: 18px 0 22px; border-bottom: 1px solid var(--rule); }
 .ledger div { padding: 12px 14px 16px; border-inline-start: 1px solid var(--rule); }
 .ledger div:first-child { border-inline-start: 0; padding-inline-start: 0; }
-.ledger b { display: block; font: 700 28px/1.15 "Reem Kufi", serif; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ledger b { display: block; font: 700 28px/1.15 "Readex Pro", sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; }
 .ledger span { color: var(--muted); font-size: 14px; }
 .ledger .g b { color: var(--gold); } .ledger .s b { color: var(--silver); } .ledger .r b { color: var(--bronze); }
 @media (max-width: 760px) {
@@ -93,14 +93,14 @@ header[data-testid="stHeader"] { background: transparent; height: 0; }
 .st-key-lang_btn button { background: transparent; color: var(--ink); border: 1px solid var(--rule); padding: 6px 16px; }
 .st-key-lang_btn button:hover { background: var(--surface); color: var(--ink); }
 
-.sec { font: 700 24px/1.3 "Reem Kufi", serif; color: var(--ink); margin: 8px 0 4px; }
+.sec { font: 700 24px/1.3 "Readex Pro", sans-serif; color: var(--ink); margin: 8px 0 4px; }
 .sub { color: var(--muted); margin: 0 0 16px; }
 
 /* ===== المنتجات ===== */
 .prod { border-top: 1px solid var(--rule); padding: 14px 0 6px; }
-.prod h4 { margin: 0 0 2px !important; padding: 0 !important; font: 600 18px "IBM Plex Sans Arabic" !important; color: var(--ink) !important; }
+.prod .pn { margin: 0 0 2px; font: 600 18px "IBM Plex Sans Arabic"; color: var(--ink); }
 .prod span { color: var(--muted); font-size: 14px; }
-.prod b { font: 700 20px "Reem Kufi", serif; color: var(--ink); font-variant-numeric: tabular-nums; }
+.prod b { font: 700 20px "Readex Pro", sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* ===== بطاقة العميل (العنصر الأبرز) ===== */
 .card {
@@ -113,8 +113,8 @@ header[data-testid="stHeader"] { background: transparent; height: 0; }
   background: repeating-linear-gradient(115deg, rgba(255,255,255,.07) 0 2px, transparent 2px 9px);
 }
 .card .top { display: flex; justify-content: space-between; align-items: flex-start; position: relative; z-index: 1; }
-.card .tier { font: 700 30px/1 "Reem Kufi", serif; }
-.card .pct { font: 700 44px/1 "Reem Kufi", serif; text-align: end; }
+.card .tier { font: 700 30px/1 "Readex Pro", sans-serif; }
+.card .pct { font: 700 44px/1 "Readex Pro", sans-serif; text-align: end; }
 .card .pct small { font-size: 14px; display: block; opacity: .85; font-family: "IBM Plex Sans Arabic"; }
 .card .name { font: 600 24px/1.2 "IBM Plex Sans Arabic"; position: relative; z-index: 1; }
 .card .meta { display: flex; gap: 22px; font-size: 13px; opacity: .92; position: relative; z-index: 1; }
@@ -128,16 +128,16 @@ header[data-testid="stHeader"] { background: transparent; height: 0; }
 .receipt { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 18px 22px; }
 .receipt .row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--rule); font-variant-numeric: tabular-nums; }
 .receipt .row:last-child { border-bottom: 0; }
-.receipt .total { font: 700 24px "Reem Kufi", serif; border-top: 2px solid var(--ink); border-bottom: 0; margin-top: 6px; padding-top: 14px; }
+.receipt .total { font: 700 24px "Readex Pro", sans-serif; border-top: 2px solid var(--ink); border-bottom: 0; margin-top: 6px; padding-top: 14px; }
 .receipt .minus { color: var(--bad); }
 
 /* ===== الفئات ===== */
 .tiers { max-width: 680px; }
 .tiers .t { display: grid; grid-template-columns: 18px 1fr auto; gap: 16px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--rule); }
 .tiers .dot { width: 18px; height: 18px; border-radius: 50%; }
-.tiers h4 { margin: 0; font: 700 22px "Reem Kufi", serif; color: var(--ink); }
+.tiers h4 { margin: 0; font: 700 22px "Readex Pro", sans-serif; color: var(--ink); }
 .tiers p { margin: 2px 0 0; color: var(--muted); }
-.tiers .d { font: 700 30px "Reem Kufi", serif; }
+.tiers .d { font: 700 30px "Readex Pro", sans-serif; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
@@ -187,7 +187,7 @@ def section(title, sub=""):
 
 
 def product(name_text, category_text, price, cur):
-    return (f'<div class="prod"><h4>{html.escape(name_text)}</h4>'
+    return (f'<div class="prod"><div class="pn">{html.escape(name_text)}</div>'
             f'<span>{html.escape(category_text)}</span> · <b>{money(price)}</b> <span>{cur}</span></div>')
 
 
