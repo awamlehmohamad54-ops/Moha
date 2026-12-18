@@ -70,5 +70,28 @@ check("فئة غير معروفة مرفوضة", raises(loyalty.get_discount, "�
 r = loyalty.build_report(p)
 check("التقرير يبدأ بالأعلى شراءً (أحمد)", r[0]["العميل"] == "أحمد")
 
+# 8) السلة والدفع
+cart = {}
+loyalty.add_to_cart(cart, "كرواسون", 2)
+loyalty.add_to_cart(cart, "كرواسون", 2)
+loyalty.add_to_cart(cart, "حقيبة ظهر", 1)
+check("السلة تجمع الكمية لنفس المنتج", cart["كرواسون"] == 4)
+check("مجموع السلة = 4×2.5 + 35 = 45", loyalty.cart_total(cart) == 45)
+check("منتج غير موجود مرفوض", raises(loyalty.add_to_cart, cart, "سيارة", 1))
+check("كمية صفر مرفوضة", raises(loyalty.add_to_cart, cart, "كرواسون", 0))
+check("كمية نصية مرفوضة", raises(loyalty.add_to_cart, cart, "كرواسون", "x"))
+before = len(p)
+res = loyalty.checkout(p, cart, "سارة")
+check("الدفع لسارة (فضي): 45 - 10% = 40.5", res[4] == 40.5)
+check("الدفع يسجّل عملية ويفرّغ السلة", len(p) == before + 1 and cart == {})
+check("دفع بسلة فاضية مرفوض", raises(loyalty.checkout, p, {}, "سارة"))
+
+# 9) النقاط والأشهر والتراجع
+check("1100 دينار = 1100 نقطة", loyalty.points(1100) == 1100)
+check("مبيعات شهر 2026-01 محسوبة", loyalty.monthly_sales(p)["2026-01"] == 1690)
+last = loyalty.remove_last_purchase(p)
+check("التراجع يحذف آخر عملية", last[0] == "سارة" and len(p) == before)
+check("التراجع على قائمة فاضية مرفوض", raises(loyalty.remove_last_purchase, []))
+
 print()
 print(f"النتيجة: {passed} نجح، {failed} فشل")

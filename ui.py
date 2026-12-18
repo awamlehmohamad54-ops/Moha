@@ -1,110 +1,138 @@
 # -*- coding: utf-8 -*-
 """
 ui.py - شكل الواجهة فقط (ألوان، خطوط، بطاقة العميل، الفاتورة).
-ما فيه أي منطق حسابي؛ كل الحسابات في loyalty.py.
+ما فيه أي منطق حسابي؛ كل الحسابات في loyalty.py
 """
 import html
 
 # ألوان كل فئة: (لون أساسي، لون فاتح للتدرج)
 TIER_COLORS = {
-    "ذهبي": ("#B8862B", "#E9CF8A"),
-    "فضي": ("#7F8B92", "#D5DBDE"),
-    "برونزي": ("#95562F", "#D9A47F"),
+    "ذهبي": ("#B8862B", "#EBD08C"),
+    "فضي": ("#76838B", "#D9DFE2"),
+    "برونزي": ("#93532C", "#DDA57F"),
 }
 
-CSS = """
+BASE_CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap');
 
 :root{
-  --ink:#12302A; --muted:#5E716B; --rule:#D6DCD5; --paper:#F2F4F1; --surface:#FFFFFF;
-  --gold:#B8862B; --silver:#7F8B92; --bronze:#95562F; --bad:#A3352B;
+  --ink:#12302A; --ink2:#1E4A41; --muted:#5E716B; --rule:#D6DCD5; --paper:#F2F4F1; --surface:#FFFFFF;
+  --gold:#B8862B; --silver:#76838B; --bronze:#93532C; --bad:#A3352B; --mint:#CFE3DA;
 }
-
-/* الخط والاتجاه */
 html, body, .stApp, [class*="st-"], button, input, textarea, select {
   font-family: "IBM Plex Sans Arabic", system-ui, sans-serif !important;
 }
-.stMainBlockContainer, .block-container { direction: rtl; max-width: 1080px; padding-top: 2.2rem; }
-.stMarkdown, .stTextInput, .stNumberInput, .stSelectbox, .stDateInput, .stAlert,
-[data-testid="stMetric"], [data-testid="stForm"], label { direction: rtl; text-align: right; }
+.stMainBlockContainer, .block-container { max-width: 1120px; padding-top: 1.4rem; }
 h1, h2, h3, .kufi { font-family: "Reem Kufi", serif !important; color: var(--ink); letter-spacing: 0; }
-header[data-testid="stHeader"] { background: transparent; }
+header[data-testid="stHeader"] { background: transparent; height: 0; }
+[data-testid="stToolbar"], [data-testid="stDecoration"], #MainMenu, footer { display: none !important; }
 
-/* الترويسة */
-.hero { padding: 8px 0 26px; border-bottom: 2px solid var(--ink); margin-bottom: 8px; }
-.hero h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.15; margin: 0 0 10px; padding: 0; }
-.hero p { color: var(--muted); font-size: 17px; margin: 0; max-width: 52ch; }
-
-/* شريط الأرقام */
-.ledger { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--rule); margin: 0 0 26px; }
-.ledger div { padding: 16px 14px; border-inline-start: 1px solid var(--rule); }
-.ledger div:first-child { border-inline-start: 0; padding-inline-start: 0; }
-.ledger b { display: block; font: 700 30px/1.1 "Reem Kufi", serif; color: var(--ink); font-variant-numeric: tabular-nums; }
-.ledger span { color: var(--muted); font-size: 14px; }
-.ledger .g b { color: var(--gold); } .ledger .s b { color: var(--silver); } .ledger .r b { color: var(--bronze); }
-@media (max-width: 640px) {
-  .ledger { grid-template-columns: repeat(2, 1fr); }
-  .ledger div { border-inline-start: 0; border-top: 1px solid var(--rule); padding-inline-start: 0; }
-  .ledger div:first-child { grid-column: 1 / -1; }
+/* ===== الترويسة: شريط أخضر غامق مع ثلاث بطاقات مروحة ===== */
+.band {
+  position: relative; overflow: hidden; border-radius: 22px; background: var(--ink); color: #F2F4F1;
+  padding: 44px 44px 40px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px; align-items: center;
+  min-height: 290px;
+}
+.band::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(600px 300px at 85% 120%, rgba(184,134,43,.28), transparent 60%);
+}
+.band h1 { color: #fff !important; font-size: clamp(34px, 5.4vw, 60px); line-height: 1.12; margin: 0 0 14px; padding: 0; }
+.band p { color: var(--mint); font-size: 18px; margin: 0; max-width: 40ch; }
+.fan { position: relative; height: 220px; }
+.fan .mini {
+  position: absolute; width: 230px; aspect-ratio: 1.586/1; border-radius: 14px; padding: 16px 18px;
+  color: #fff; font: 700 20px "Reem Kufi", serif; box-shadow: 0 20px 40px -16px rgba(0,0,0,.6);
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.fan .mini small { font: 500 13px "IBM Plex Sans Arabic"; opacity: .9; }
+.fan .mini b { font-size: 30px; }
+.fan .m1 { inset-inline-start: 0; top: 46px; transform: rotate(-9deg); }
+.fan .m2 { inset-inline-start: 70px; top: 20px; transform: rotate(-2deg); }
+.fan .m3 { inset-inline-start: 140px; top: 0; transform: rotate(6deg); }
+@media (max-width: 760px) {
+  .band { grid-template-columns: 1fr; padding: 30px 22px; }
+  .fan { height: 170px; } .fan .mini { width: 170px; font-size: 16px; } .fan .mini b { font-size: 22px; }
+  .fan .m2 { inset-inline-start: 50px; } .fan .m3 { inset-inline-start: 100px; }
 }
 
-/* الرسم البياني يرسم من اليسار لليمين داخلياً حتى ما تنقص الأسماء */
-[data-testid="stVegaLiteChart"], .vega-embed { direction: ltr !important; }
+/* ===== شريط الأرقام ===== */
+.ledger { display: grid; grid-template-columns: repeat(6, 1fr); margin: 18px 0 22px; border-bottom: 1px solid var(--rule); }
+.ledger div { padding: 12px 14px 16px; border-inline-start: 1px solid var(--rule); }
+.ledger div:first-child { border-inline-start: 0; padding-inline-start: 0; }
+.ledger b { display: block; font: 700 28px/1.15 "Reem Kufi", serif; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ledger span { color: var(--muted); font-size: 14px; }
+.ledger .g b { color: var(--gold); } .ledger .s b { color: var(--silver); } .ledger .r b { color: var(--bronze); }
+@media (max-width: 760px) {
+  .ledger { grid-template-columns: repeat(3, 1fr); }
+  .ledger div { border-inline-start: 0; border-top: 1px solid var(--rule); padding-inline-start: 0; }
+}
 
-/* التبويبات */
-.stTabs [data-baseweb="tab-list"] { gap: 26px; border-bottom: 1px solid var(--rule); direction: rtl; }
+/* ===== التبويبات ===== */
+.stTabs [data-baseweb="tab-list"] { gap: 24px; border-bottom: 1px solid var(--rule); }
 .stTabs [data-baseweb="tab"] { padding: 10px 0; font-size: 16px; color: var(--muted); }
 .stTabs [aria-selected="true"] { color: var(--ink) !important; font-weight: 600; }
-.stTabs [data-baseweb="tab-highlight"] { background: var(--ink); height: 3px; }
+.stTabs [data-baseweb="tab-highlight"] { background: var(--gold); height: 3px; }
 
-/* الحقول والأزرار */
-.stTextInput input, .stDateInput input, [data-baseweb="select"] > div {
+/* ===== الحقول والأزرار ===== */
+.stTextInput input, .stDateInput input, .stNumberInput input, [data-baseweb="select"] > div {
   background: var(--surface) !important; border-radius: 8px !important;
 }
 .stButton button, .stFormSubmitButton button, .stDownloadButton button {
   background: var(--ink); color: #fff; border: 0; border-radius: 8px; padding: 10px 22px; font-weight: 600;
 }
-.stButton button:hover, .stFormSubmitButton button:hover, .stDownloadButton button:hover { background: #1E4A41; color: #fff; }
+.stButton button:hover, .stFormSubmitButton button:hover, .stDownloadButton button:hover { background: var(--ink2); color: #fff; }
 .stButton button:focus-visible, .stFormSubmitButton button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-[data-testid="stForm"] { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 22px; }
+.stButton button[kind="secondary"] { background: transparent; color: var(--ink); border: 1px solid var(--rule); }
+.stButton button[kind="secondary"]:hover { background: var(--surface); color: var(--ink); border-color: var(--ink); }
+[data-testid="stForm"] { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 22px; }
+[data-testid="stVegaLiteChart"], .vega-embed { direction: ltr !important; }
 
-/* عناوين الأقسام */
-.sec { font: 700 24px/1.3 "Reem Kufi", serif; color: var(--ink); margin: 6px 0 4px; }
+/* زر اللغة */
+.st-key-lang_btn button { background: transparent; color: var(--ink); border: 1px solid var(--rule); padding: 6px 16px; }
+.st-key-lang_btn button:hover { background: var(--surface); color: var(--ink); }
+
+.sec { font: 700 24px/1.3 "Reem Kufi", serif; color: var(--ink); margin: 8px 0 4px; }
 .sub { color: var(--muted); margin: 0 0 16px; }
 
-/* بطاقة العميل (العنصر الأبرز) */
+/* ===== المنتجات ===== */
+.prod { border-top: 1px solid var(--rule); padding: 14px 0 6px; }
+.prod h4 { margin: 0 0 2px !important; padding: 0 !important; font: 600 18px "IBM Plex Sans Arabic" !important; color: var(--ink) !important; }
+.prod span { color: var(--muted); font-size: 14px; }
+.prod b { font: 700 20px "Reem Kufi", serif; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* ===== بطاقة العميل (العنصر الأبرز) ===== */
 .card {
   position: relative; overflow: hidden; border-radius: 18px; padding: 26px 28px; color: #fff;
-  aspect-ratio: 1.586 / 1; max-width: 430px; display: flex; flex-direction: column; justify-content: space-between;
-  box-shadow: 0 18px 40px -18px rgba(18,48,42,.55);
+  aspect-ratio: 1.586 / 1; max-width: 440px; display: flex; flex-direction: column; justify-content: space-between;
+  box-shadow: 0 22px 44px -20px rgba(18,48,42,.6);
 }
 .card::after {
-  content: ""; position: absolute; inset: 0;
+  content: ""; position: absolute; inset: 0; pointer-events: none;
   background: repeating-linear-gradient(115deg, rgba(255,255,255,.07) 0 2px, transparent 2px 9px);
-  pointer-events: none;
 }
 .card .top { display: flex; justify-content: space-between; align-items: flex-start; position: relative; z-index: 1; }
 .card .tier { font: 700 30px/1 "Reem Kufi", serif; }
-.card .pct { font: 700 44px/1 "Reem Kufi", serif; }
-.card .pct small { font-size: 15px; display: block; text-align: left; opacity: .85; font-family: "IBM Plex Sans Arabic"; }
+.card .pct { font: 700 44px/1 "Reem Kufi", serif; text-align: end; }
+.card .pct small { font-size: 14px; display: block; opacity: .85; font-family: "IBM Plex Sans Arabic"; }
 .card .name { font: 600 24px/1.2 "IBM Plex Sans Arabic"; position: relative; z-index: 1; }
-.card .meta { display: flex; gap: 22px; font-size: 14px; opacity: .92; position: relative; z-index: 1; }
-.card .meta b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
-.progress { margin-top: 16px; max-width: 430px; }
+.card .meta { display: flex; gap: 22px; font-size: 13px; opacity: .92; position: relative; z-index: 1; }
+.card .meta b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.progress { margin-top: 16px; max-width: 440px; }
 .progress .bar { height: 10px; background: var(--rule); border-radius: 99px; overflow: hidden; }
 .progress .fill { height: 100%; border-radius: 99px; }
 .progress p { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
 
-/* الفاتورة */
-.receipt { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 20px 24px; max-width: 430px; }
-.receipt .row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px dashed var(--rule); font-variant-numeric: tabular-nums; }
+/* ===== الفاتورة ===== */
+.receipt { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 18px 22px; }
+.receipt .row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--rule); font-variant-numeric: tabular-nums; }
 .receipt .row:last-child { border-bottom: 0; }
-.receipt .total { font: 700 26px "Reem Kufi", serif; border-top: 2px solid var(--ink); border-bottom: 0; margin-top: 6px; padding-top: 14px; }
+.receipt .total { font: 700 24px "Reem Kufi", serif; border-top: 2px solid var(--ink); border-bottom: 0; margin-top: 6px; padding-top: 14px; }
 .receipt .minus { color: var(--bad); }
 
-/* جدول الفئات */
-.tiers { display: grid; gap: 0; max-width: 640px; }
+/* ===== الفئات ===== */
+.tiers { max-width: 680px; }
 .tiers .t { display: grid; grid-template-columns: 18px 1fr auto; gap: 16px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--rule); }
 .tiers .dot { width: 18px; height: 18px; border-radius: 50%; }
 .tiers h4 { margin: 0; font: 700 22px "Reem Kufi", serif; color: var(--ink); }
@@ -116,25 +144,39 @@ header[data-testid="stHeader"] { background: transparent; }
 """
 
 
+def css(lang):
+    """الستايل الأساسي + اتجاه الصفحة حسب اللغة."""
+    d = "rtl" if lang == "ar" else "ltr"
+    align = "right" if lang == "ar" else "left"
+    direction = f"""
+<style>
+.stMainBlockContainer, .block-container, .stTabs [data-baseweb="tab-list"] {{ direction: {d}; }}
+.stMarkdown, .stTextInput, .stNumberInput, .stSelectbox, .stDateInput, .stAlert, .stRadio,
+[data-testid="stForm"], label, .stCaption {{ direction: {d}; text-align: {align}; }}
+</style>"""
+    return BASE_CSS + direction
+
+
 def money(x):
     """تنسيق المبلغ: 820 بدل 820.0 ، و 95.5 تبقى 95.5"""
     return f"{x:,.2f}".rstrip("0").rstrip(".")
 
 
-def hero(title, text):
-    return f'<div class="hero"><h1>{html.escape(title)}</h1><p>{html.escape(text)}</p></div>'
+def band(title, tagline, tier_labels):
+    """الترويسة مع ثلاث بطاقات (برونزي، فضي، ذهبي)."""
+    minis = ""
+    for i, (tier, pct) in enumerate([("برونزي", 5), ("فضي", 10), ("ذهبي", 15)], start=1):
+        dark, light = TIER_COLORS[tier]
+        minis += (f'<div class="mini m{i}" style="background:linear-gradient(135deg,{light} -20%,{dark} 60%)">'
+                  f'<span>{tier_labels[tier]}</span><div><b>{pct}%</b></div></div>')
+    return (f'<div class="band"><div><h1>{html.escape(title)}</h1><p>{html.escape(tagline)}</p></div>'
+            f'<div class="fan" aria-hidden="true">{minis}</div></div>')
 
 
-def ledger(customers, ops, gold, silver, bronze):
-    return (
-        '<div class="ledger">'
-        f'<div><b>{customers}</b><span>عميل فريد</span></div>'
-        f'<div><b>{ops}</b><span>عملية شراء</span></div>'
-        f'<div class="g"><b>{gold}</b><span>ذهبي</span></div>'
-        f'<div class="s"><b>{silver}</b><span>فضي</span></div>'
-        f'<div class="r"><b>{bronze}</b><span>برونزي</span></div>'
-        "</div>"
-    )
+def ledger(items):
+    """items: قائمة tuples (القيمة، الوصف، الكلاس)."""
+    cells = "".join(f'<div class="{c}"><b>{v}</b><span>{html.escape(l)}</span></div>' for v, l, c in items)
+    return f'<div class="ledger">{cells}</div>'
 
 
 def section(title, sub=""):
@@ -144,49 +186,46 @@ def section(title, sub=""):
     return s
 
 
-def member_card(name, tier, discount, total, count, next_tier, missing, next_min):
+def product(name_text, category_text, price, cur):
+    return (f'<div class="prod"><h4>{html.escape(name_text)}</h4>'
+            f'<span>{html.escape(category_text)}</span> · <b>{money(price)}</b> <span>{cur}</span></div>')
+
+
+def member_card(name, tier, tier_label, discount, total, count, pts, t, next_line, pct, next_color):
     """بطاقة العضوية: لونها حسب الفئة + شريط التقدم للفئة التالية."""
     dark, light = TIER_COLORS[tier]
     card = (
         f'<div class="card" style="background:linear-gradient(135deg,{light} -10%,{dark} 55%,{dark} 100%)">'
-        f'<div class="top"><div class="tier">{tier}</div>'
-        f'<div class="pct">{int(discount * 100)}%<small>خصم</small></div></div>'
+        f'<div class="top"><div class="tier">{tier_label}</div>'
+        f'<div class="pct">{int(discount * 100)}%<small>{t("off")}</small></div></div>'
         f'<div class="name">{html.escape(name)}</div>'
-        f'<div class="meta"><div>مجموع المشتريات<b>{money(total)} د.أ</b></div>'
-        f'<div>عدد المشتريات<b>{count}</b></div></div>'
+        f'<div class="meta"><div>{t("total")}<b>{money(total)} {t("cur")}</b></div>'
+        f'<div>{t("count")}<b>{count}</b></div>'
+        f'<div>{t("points")}<b>{pts:,}</b></div></div>'
         "</div>"
     )
-    if next_tier:
-        pct = max(0, min(100, total / next_min * 100))
-        ndark = TIER_COLORS[next_tier][0]
-        card += (
-            f'<div class="progress"><div class="bar"><div class="fill" style="width:{pct:.1f}%;background:{ndark}"></div></div>'
-            f'<p>ناقصه <b>{money(missing)} دينار</b> حتى يصير {next_tier}.</p></div>'
-        )
-    else:
-        card += '<div class="progress"><p>وصل لأعلى فئة.</p></div>'
-    return card
+    bar = ""
+    if next_color:
+        bar = (f'<div class="bar"><div class="fill" style="width:{pct:.1f}%;background:{next_color}"></div></div>')
+    return card + f'<div class="progress">{bar}<p>{html.escape(next_line)}</p></div>'
 
 
-def receipt(tier, rate, amount, disc, final):
-    return (
-        '<div class="receipt">'
-        f'<div class="row"><span>الفئة</span><span>{tier}</span></div>'
-        f'<div class="row"><span>قيمة الفاتورة</span><span>{money(amount)} د.أ</span></div>'
-        f'<div class="row minus"><span>خصم الولاء {int(rate * 100)}%</span><span>- {money(disc)} د.أ</span></div>'
-        f'<div class="row total"><span>المبلغ النهائي</span><span>{money(final)} د.أ</span></div>'
-        "</div>"
-    )
+def receipt(rows, total_label, total_value):
+    """rows: قائمة tuples (الوصف، القيمة، سالب؟)."""
+    body = ""
+    for label, value, minus in rows:
+        cls = "row minus" if minus else "row"
+        body += f'<div class="{cls}"><span>{html.escape(label)}</span><span>{value}</span></div>'
+    body += f'<div class="row total"><span>{html.escape(total_label)}</span><span>{total_value}</span></div>'
+    return f'<div class="receipt">{body}</div>'
 
 
-def tiers_table(tiers):
-    rows = ""
-    for name, v in tiers.items():
-        color = TIER_COLORS[name][0]
-        cond = "من أول عملية شراء" if v["min_total"] == 0 else f"مجموع مشتريات {v['min_total']} دينار أو أكثر"
-        rows += (
-            f'<div class="t"><span class="dot" style="background:{color}"></span>'
-            f'<div><h4>{name}</h4><p>{cond}</p></div>'
-            f'<span class="d" style="color:{color}">{int(v["discount"] * 100)}%</span></div>'
-        )
-    return f'<div class="tiers">{rows}</div>'
+def tiers_table(rows):
+    """rows: قائمة tuples (الفئة بالعربي، الاسم المعروض، الشرط، نسبة الخصم)."""
+    out = ""
+    for tier, label, cond, pct in rows:
+        color = TIER_COLORS[tier][0]
+        out += (f'<div class="t"><span class="dot" style="background:{color}"></span>'
+                f'<div><h4>{label}</h4><p>{html.escape(cond)}</p></div>'
+                f'<span class="d" style="color:{color}">{pct}%</span></div>')
+    return f'<div class="tiers">{out}</div>'

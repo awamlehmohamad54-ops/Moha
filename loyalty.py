@@ -23,6 +23,25 @@ TIERS = {
 }
 
 
+# كتالوج المنتجات (قاموس): اسم المنتج -> (السعر، القسم)
+# الـ tuple مناسبة لأن سعر وقسم المنتج ثابتين
+PRODUCTS = {
+    "قهوة مختصة": (6.5, "مشروبات"),
+    "شاي أعشاب": (3.0, "مشروبات"),
+    "عصير طبيعي": (4.0, "مشروبات"),
+    "كرواسون": (2.5, "مخبوزات"),
+    "كعكة شوكولاتة": (5.0, "مخبوزات"),
+    "سماعات لاسلكية": (45.0, "إلكترونيات"),
+    "شاحن سريع": (18.0, "إلكترونيات"),
+    "حقيبة ظهر": (35.0, "إكسسوارات"),
+    "محفظة جلد": (22.0, "إكسسوارات"),
+    "دفتر ملاحظات": (4.5, "قرطاسية"),
+}
+
+# كل دينار = نقطة ولاء واحدة
+POINTS_PER_DINAR = 1
+
+
 # ---------------------------------------------------------------
 # 1) التحقق من المدخلات
 # ---------------------------------------------------------------
@@ -180,6 +199,83 @@ def apply_discount(purchases, name, invoice_amount):
     discount_value = round(amount * rate, 2)
     final = round(amount - discount_value, 2)
     return (tier, rate, discount_value, final)
+
+
+def points(total):
+    """نقاط الولاء = مجموع المشتريات × النقاط لكل دينار (عدد صحيح)."""
+    return int(total * POINTS_PER_DINAR)
+
+
+def monthly_sales(purchases):
+    """ترجع قاموس: الشهر (مثل 2026-01) -> مجموع المبيعات، مرتب حسب الشهر."""
+    months = {}
+    for name, amount, date in purchases:
+        month = str(date)[:7]
+        months[month] = months.get(month, 0) + amount
+    return dict(sorted(months.items()))
+
+
+def remove_last_purchase(purchases):
+    """تحذف آخر عملية شراء وترجعها، أو ترفع ValueError إذا القائمة فاضية."""
+    if len(purchases) == 0:
+        raise ValueError("ما في عمليات شراء لحذفها.")
+    return purchases.pop()
+
+
+# ---------------------------------------------------------------
+# 3.5) سلة المشتريات
+# السلة قاموس: اسم المنتج -> الكمية
+# ---------------------------------------------------------------
+def add_to_cart(cart, product, qty):
+    """تضيف منتجاً للسلة بعد التحقق من المنتج والكمية."""
+    if product not in PRODUCTS:
+        raise ValueError("منتج غير موجود: " + str(product))
+    try:
+        qty = int(qty)
+    except (TypeError, ValueError):
+        raise ValueError("الكمية لازم تكون رقم صحيح.")
+    if qty < 1 or qty > 99:
+        raise ValueError("الكمية لازم تكون بين 1 و 99.")
+    cart[product] = cart.get(product, 0) + qty
+    return cart
+
+
+def remove_from_cart(cart, product):
+    """تشيل منتجاً من السلة."""
+    if product in cart:
+        del cart[product]
+    return cart
+
+
+def cart_lines(cart):
+    """ترجع قائمة tuples: (المنتج، الكمية، سعر الوحدة، المجموع)."""
+    lines = []
+    for product, qty in cart.items():
+        price = PRODUCTS[product][0]
+        lines.append((product, qty, price, round(price * qty, 2)))
+    return lines
+
+
+def cart_total(cart):
+    """مجموع السلة قبل الخصم."""
+    total = 0
+    for product, qty, price, line_total in cart_lines(cart):
+        total += line_total
+    return round(total, 2)
+
+
+def checkout(purchases, cart, name, date=""):
+    """
+    تحسب الخصم حسب فئة العميل وتسجّل المبلغ النهائي كعملية شراء.
+    ترجع tuple: (الفئة، نسبة الخصم، المجموع، قيمة الخصم، المبلغ النهائي)
+    """
+    if not cart:
+        raise ValueError("السلة فاضية. ضيف منتجات أولاً.")
+    subtotal = cart_total(cart)
+    tier, rate, disc, final = apply_discount(purchases, name, subtotal)
+    add_purchase(purchases, name, final, date)
+    cart.clear()
+    return (tier, rate, subtotal, disc, final)
 
 
 # ---------------------------------------------------------------
