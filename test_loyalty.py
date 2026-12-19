@@ -93,5 +93,17 @@ last = loyalty.remove_last_purchase(p)
 check("التراجع يحذف آخر عملية", last[0] == "سارة" and len(p) == before)
 check("التراجع على قائمة فاضية مرفوض", raises(loyalty.remove_last_purchase, []))
 
+# 10) توقع الترقية قبل الدفع (صفحة الدفع)
+q = []
+loyalty.add_purchase(q, "سارة أحمد خليل", 450)
+check("سارة (450) تشتري بـ 60 -> ترتقي من برونزي إلى فضي",
+      loyalty.upgrade_preview(q, "سارة أحمد خليل", 60)[:2] == ("برونزي", "فضي"))
+check("بعد الترقية يتبقى 490 للذهبي",
+      loyalty.upgrade_preview(q, "سارة أحمد خليل", 60)[2:] == ("ذهبي", 490))
+check("شراء صغير لا يغيّر الفئة",
+      loyalty.upgrade_preview(q, "سارة أحمد خليل", 10)[:2] == ("برونزي", "برونزي"))
+check("عميل جديد يبدأ برونزي", loyalty.upgrade_preview(q, "منى", 20)[0] == "برونزي")
+check("توقع باسم فارغ مرفوض", raises(loyalty.upgrade_preview, q, "", 20))
+
 print()
 print(f"النتيجة: {passed} نجح، {failed} فشل")

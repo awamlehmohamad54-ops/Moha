@@ -102,10 +102,16 @@ def customer_picker(key):
 
 
 # ---------------------------------------------------------------
-# تبويب 1: المتجر (اختيار منتجات + سلة + دفع)
+# تبويب 1: المتجر — خطوتان: (1) المنتجات والسلة  (2) صفحة الدفع
 # ---------------------------------------------------------------
-with tab_shop:
-    flash("flash_shop")
+if "stage" not in st.session_state:
+    st.session_state.stage = "cart"
+if not cart:
+    st.session_state.stage = "cart"
+
+
+def shop_page():
+    """الخطوة 1: اختيار المنتجات والسلة."""
     prod_col, cart_col = st.columns([1.35, 1], gap="large")
 
     with prod_col:
@@ -119,7 +125,7 @@ with tab_shop:
         for i, (product, (price, category)) in enumerate(loyalty.PRODUCTS.items()):
             if cat != "*" and category != cat:
                 continue
-            info, qty_box, add_box = st.columns([2.4, 1, 1.1], vertical_alignment="bottom")
+            info, qty_box, add_box = st.columns([2.1, 0.9, 1.5], vertical_alignment="bottom")
             with info:
                 st.markdown(ui.product(nm(product), nm(category), price, t("cur")), unsafe_allow_html=True)
             with qty_box:
@@ -138,38 +144,98 @@ with tab_shop:
         st.markdown(ui.section(t("cart")), unsafe_allow_html=True)
         if not cart:
             st.info(t("cart_empty"))
-        else:
-            for j, (product, qty, price, line_total) in enumerate(loyalty.cart_lines(cart)):
-                a, b = st.columns([3, 1], vertical_alignment="center")
-                a.markdown(f"**{nm(product)}** × {qty}  ·  {ui.money(line_total)} {t('cur')}")
-                if b.button(t("remove"), key=f"rm_{j}", type="secondary", width="stretch"):
-                    loyalty.remove_from_cart(cart, product)
-                    st.rerun()
-
-            buyer = customer_picker("shop")
-            subtotal = loyalty.cart_total(cart)
-            # معاينة الخصم حسب الاسم (عميل جديد = برونزي)
-            known = loyalty.total_per_customer(purchases).get((buyer or "").strip(), 0)
-            tier = loyalty.classify_customer(known)
-            rate = loyalty.get_discount(tier)
-            disc = round(subtotal * rate, 2)
-            st.markdown(ui.receipt(
-                [(t("subtotal"), f"{ui.money(subtotal)} {t('cur')}", False),
-                 (f"{t('discount')} · {nm(tier)} {int(rate * 100)}%", f"- {ui.money(disc)} {t('cur')}", True)],
-                t("final"), f"{ui.money(subtotal - disc)} {t('cur')}"), unsafe_allow_html=True)
-            st.write("")
-            pay, clear = st.columns([2, 1])
-            if pay.button(t("pay"), key="pay", width="stretch"):
-                try:
-                    tier, rate, sub, disc, final = loyalty.checkout(purchases, cart, buyer, datetime.date.today())
-                    save()
-                    st.session_state.flash_shop = t("paid", n=buyer.strip(), f=ui.money(final), r=int(rate * 100))
-                    st.rerun()
-                except ValueError as e:
-                    st.error(texts.error(str(e), lang))
-            if clear.button(t("clear_cart"), key="clear", type="secondary", width="stretch"):
-                cart.clear()
+            return
+        for j, (product, qty, price, line_total) in enumerate(loyalty.cart_lines(cart)):
+            a, b = st.columns([3, 1], vertical_alignment="center")
+            a.markdown(f"**{nm(product)}** × {qty}  ·  {ui.money(line_total)} {t('cur')}")
+            if b.button(t("remove"), key=f"rm_{j}", type="secondary", width="stretch"):
+                loyalty.remove_from_cart(cart, product)
                 st.rerun()
+        items = sum(cart.values())
+        st.markdown(ui.receipt([(t("items"), str(items), False)],
+                               t("subtotal"), f"{ui.money(loyalty.cart_total(cart))} {t('cur')}"),
+                    unsafe_allow_html=True)
+        st.write("")
+        go, clear = st.columns([2, 1])
+        if go.button(t("to_checkout"), key="to_checkout", type="primary", width="stretch"):
+            st.session_state.stage = "checkout"
+            st.rerun()
+        if clear.button(t("clear_cart"), key="clear", type="secondary", width="stretch"):
+            cart.clear()
+            st.rerun()
+
+
+def checkout_page():
+    """الخطوة 2: صفحة الدفع — العميل، طريقة الدفع، الخصم، وأثر الشراء على الفئة."""
+    st.markdown(ui.section(t("checkout_title"), t("checkout_sub")), unsafe_allow_html=True)
+    order_col, pay_col = st.columns([1, 1], gap="large")
+
+    with order_col:
+        st.markdown(f"**{t('order')}**")
+        st.dataframe([{t("product"): nm(p), t("qty"): q, t("price"): ui.money(pr), t("line"): ui.money(lt)}
+                      for p, q, pr, lt in loyalty.cart_lines(cart)],
+                     width="stretch", hide_index=True)
+        if st.button(t("back"), key="back", type="secondary"):
+            st.session_state.stage = "cart"
+            st.rerun()
+
+    with pay_col:
+        buyer = customer_picker("shop")
+        method = st.radio(t("method"), ["cash", "card"], horizontal=True, key="method",
+                          format_func=lambda m: t(m))
+        subtotal = loyalty.cart_total(cart)
+        known = loyalty.total_per_customer(purchases).get((buyer or "").strip(), 0)
+        tier = loyalty.classify_customer(known)
+        rate = loyalty.get_discount(tier)
+        disc = round(subtotal * rate, 2)
+        final = round(subtotal - disc, 2)
+        st.markdown(ui.receipt(
+            [(t("subtotal"), f"{ui.money(subtotal)} {t('cur')}", False),
+             (f"{t('discount')} · {nm(tier)} {int(rate * 100)}%", f"- {ui.money(disc)} {t('cur')}", True)],
+            t("final"), f"{ui.money(final)} {t('cur')}"), unsafe_allow_html=True)
+
+        # أثر هذا الشراء على فئة العميل
+        who = (buyer or "").strip() or t("this_customer")
+        try:
+            old_t, new_t, next_t, missing = loyalty.upgrade_preview(purchases, who, final)
+            if new_t != old_t:
+                pct = int(loyalty.get_discount(new_t) * 100)
+                st.markdown(ui.upgrade_note(t("up_will", n=who, o=nm(old_t), t=nm(new_t), p=pct), new_t, True),
+                            unsafe_allow_html=True)
+            elif next_t:
+                pct = int(loyalty.get_discount(next_t) * 100)
+                st.markdown(ui.upgrade_note(t("up_left", n=who, m=ui.money(missing), t=nm(next_t), p=pct), next_t, False),
+                            unsafe_allow_html=True)
+            else:
+                st.markdown(ui.upgrade_note(t("up_top", n=who), new_t, False), unsafe_allow_html=True)
+        except ValueError:
+            pass
+
+        st.write("")
+        if st.button(t("confirm"), key="confirm", type="primary", width="stretch"):
+            try:
+                old_tier = loyalty.classify_customer(
+                    loyalty.total_per_customer(purchases).get((buyer or "").strip(), 0))
+                tier, rate, sub, disc, final = loyalty.checkout(purchases, cart, buyer, datetime.date.today())
+                save()
+                name_ = buyer.strip()
+                msg = t("paid", w=t(method), n=name_, f=ui.money(final), r=int(rate * 100))
+                new_tier = loyalty.classify_customer(loyalty.total_per_customer(purchases)[name_])
+                if new_tier != old_tier:
+                    msg += t("paid_up", t=nm(new_tier))
+                st.session_state.flash_shop = msg
+                st.session_state.stage = "cart"
+                st.rerun()
+            except ValueError as e:
+                st.error(texts.error(str(e), lang))
+
+
+with tab_shop:
+    flash("flash_shop")
+    if st.session_state.stage == "checkout":
+        checkout_page()
+    else:
+        shop_page()
 
 # ---------------------------------------------------------------
 # تبويب 2: بطاقة العميل
@@ -284,7 +350,7 @@ with tab_add:
             name = st.text_input(t("customer_name"), placeholder=t("ph_name"))
             amount = st.text_input(t("amount"), placeholder=t("ph_amount"))
             date = st.date_input(t("date"), value=datetime.date.today())
-            submitted = st.form_submit_button(t("save"), width="stretch")
+            submitted = st.form_submit_button(t("save"), type="primary", width="stretch")
         if submitted:
             try:
                 old_total = loyalty.total_per_customer(purchases).get(name.strip(), 0)
@@ -327,7 +393,7 @@ with tab_invoice:
         st.markdown(ui.section(t("inv_title"), t("inv_sub")), unsafe_allow_html=True)
         target = customer_picker("inv")
         inv_amount = st.text_input(t("inv_amount"), key="inv_amount", placeholder="200")
-        calc = st.button(t("calc"), key="calc", width="stretch")
+        calc = st.button(t("calc"), key="calc", type="primary", width="stretch")
     with result_col:
         if calc:
             try:

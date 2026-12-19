@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 ui.py - شكل الواجهة فقط (ألوان، خطوط، بطاقة العميل، الفاتورة).
-ما فيه أي منطق حسابي؛ كل الحسابات في loyalty.py
+لا يحتوي على أي منطق حسابي؛ كل الحسابات في loyalty.py
 """
 import html
 
@@ -131,6 +131,13 @@ header[data-testid="stHeader"] { background: transparent; height: 0; }
 .receipt .total { font: 700 24px "Readex Pro", sans-serif; border-top: 2px solid var(--ink); border-bottom: 0; margin-top: 6px; padding-top: 14px; }
 .receipt .minus { color: var(--bad); }
 
+/* ===== ملاحظة الترقية في صفحة الدفع ===== */
+.upnote { margin-top: 14px; padding: 14px 16px; border-radius: 12px; display: grid; grid-template-columns: 14px 1fr; gap: 12px; align-items: start; background: var(--surface); border: 1px solid var(--rule); }
+.upnote .dot { width: 14px; height: 14px; border-radius: 50%; margin-top: 5px; }
+.upnote p { margin: 0; color: var(--ink); font-size: 15.5px; line-height: 1.6; }
+.upnote.up { border-width: 2px; }
+.upnote.up p { font-weight: 600; }
+
 /* ===== الفئات ===== */
 .tiers { max-width: 680px; }
 .tiers .t { display: grid; grid-template-columns: 18px 1fr auto; gap: 16px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--rule); }
@@ -218,6 +225,15 @@ def receipt(rows, total_label, total_value):
         body += f'<div class="{cls}"><span>{html.escape(label)}</span><span>{value}</span></div>'
     body += f'<div class="row total"><span>{html.escape(total_label)}</span><span>{total_value}</span></div>'
     return f'<div class="receipt">{body}</div>'
+
+
+def upgrade_note(text, tier, is_upgrade):
+    """صندوق يوضّح أثر الشراء على فئة العميل، بلون الفئة."""
+    color = TIER_COLORS[tier][0]
+    cls = "upnote up" if is_upgrade else "upnote"
+    border = f"border-color:{color}" if is_upgrade else ""
+    return (f'<div class="{cls}" style="{border}"><span class="dot" style="background:{color}"></span>'
+            f'<p>{html.escape(text)}</p></div>')
 
 
 def tiers_table(rows):

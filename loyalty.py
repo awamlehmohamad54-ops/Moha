@@ -3,7 +3,7 @@
 loyalty.py - منطق برنامج ولاء العملاء وتصنيفهم
 
 هذا الملف فيه كل الدوال، بدون أي واجهة.
-الواجهة (Streamlit) موجودة في app.py وبتستدعي الدوال من هون.
+الواجهة (Streamlit) موجودة في app.py وتستدعي الدوال من هنا.
 
 هياكل البيانات المستخدمة ولماذا:
 - tuple : كل عملية شراء (اسم العميل، المبلغ، التاريخ) لأنها لا تتغير بعد تسجيلها.
@@ -24,7 +24,7 @@ TIERS = {
 
 
 # كتالوج المنتجات (قاموس): اسم المنتج -> (السعر، القسم)
-# الـ tuple مناسبة لأن سعر وقسم المنتج ثابتين
+# الـ tuple مناسبة لأن سعر المنتج وقسمه ثابتان
 PRODUCTS = {
     "قهوة مختصة": (6.5, "مشروبات"),
     "شاي أعشاب": (3.0, "مشروبات"),
@@ -48,13 +48,13 @@ POINTS_PER_DINAR = 1
 def validate_name(name):
     """ترجع الاسم بعد تنظيفه، أو ترفع ValueError إذا كان غير صالح."""
     if not isinstance(name, str):
-        raise ValueError("اسم العميل لازم يكون نص.")
+        raise ValueError("يجب أن يكون اسم العميل نصاً.")
     clean = name.strip()
     if clean == "":
         raise ValueError("اسم العميل فارغ. اكتب اسم العميل.")
     if len(clean) < 2:
-        raise ValueError("اسم العميل قصير جداً (حرفين على الأقل).")
-    # الاسم ما لازم يكون أرقام فقط
+        raise ValueError("اسم العميل قصير جداً (حرفان على الأقل).")
+    # يجب ألا يكون الاسم أرقاماً فقط
     if clean.replace(" ", "").isdigit():
         raise ValueError("اسم العميل لا يمكن أن يكون أرقاماً فقط.")
     return clean
@@ -65,9 +65,9 @@ def validate_amount(amount):
     try:
         value = float(amount)
     except (TypeError, ValueError):
-        raise ValueError("المبلغ لازم يكون رقم، مثل 25 أو 12.5")
+        raise ValueError("يجب أن يكون المبلغ رقماً، مثل 25 أو 12.5")
     if value <= 0:
-        raise ValueError("المبلغ لازم يكون أكبر من صفر.")
+        raise ValueError("يجب أن يكون المبلغ أكبر من صفر.")
     if value > 100000:
         raise ValueError("المبلغ كبير بشكل غير منطقي (الحد 100000).")
     return round(value, 2)
@@ -80,7 +80,7 @@ def add_purchase(purchases, name, amount, date=""):
     """
     تضيف عملية شراء جديدة إلى القائمة.
     purchases: list من tuples
-    ترجع الـ tuple اللي انضافت.
+    ترجع الـ tuple التي أُضيفت.
     """
     clean_name = validate_name(name)
     clean_amount = validate_amount(amount)
@@ -216,9 +216,9 @@ def monthly_sales(purchases):
 
 
 def remove_last_purchase(purchases):
-    """تحذف آخر عملية شراء وترجعها، أو ترفع ValueError إذا القائمة فاضية."""
+    """تحذف آخر عملية شراء وترجعها، أو ترفع ValueError إذا كانت القائمة فارغة."""
     if len(purchases) == 0:
-        raise ValueError("ما في عمليات شراء لحذفها.")
+        raise ValueError("لا توجد عمليات شراء لحذفها.")
     return purchases.pop()
 
 
@@ -233,15 +233,15 @@ def add_to_cart(cart, product, qty):
     try:
         qty = int(qty)
     except (TypeError, ValueError):
-        raise ValueError("الكمية لازم تكون رقم صحيح.")
+        raise ValueError("يجب أن تكون الكمية عدداً صحيحاً.")
     if qty < 1 or qty > 99:
-        raise ValueError("الكمية لازم تكون بين 1 و 99.")
+        raise ValueError("يجب أن تكون الكمية بين 1 و 99.")
     cart[product] = cart.get(product, 0) + qty
     return cart
 
 
 def remove_from_cart(cart, product):
-    """تشيل منتجاً من السلة."""
+    """تحذف منتجاً من السلة."""
     if product in cart:
         del cart[product]
     return cart
@@ -264,13 +264,28 @@ def cart_total(cart):
     return round(total, 2)
 
 
+def upgrade_preview(purchases, name, paid):
+    """
+    تتوقع أثر الشراء على فئة العميل قبل الدفع.
+    paid: المبلغ الذي سيدفعه العميل (بعد الخصم).
+    ترجع tuple: (الفئة الحالية، الفئة بعد الشراء، الفئة التالية بعدها، المبلغ المتبقي لها)
+    """
+    clean_name = validate_name(name)
+    before = total_per_customer(purchases).get(clean_name, 0)
+    after = before + paid
+    old_tier = classify_customer(before)
+    new_tier = classify_customer(after)
+    next_tier, missing = amount_to_next_tier(after)
+    return (old_tier, new_tier, next_tier, missing)
+
+
 def checkout(purchases, cart, name, date=""):
     """
     تحسب الخصم حسب فئة العميل وتسجّل المبلغ النهائي كعملية شراء.
     ترجع tuple: (الفئة، نسبة الخصم، المجموع، قيمة الخصم، المبلغ النهائي)
     """
     if not cart:
-        raise ValueError("السلة فاضية. ضيف منتجات أولاً.")
+        raise ValueError("السلة فارغة. أضف منتجات أولاً.")
     subtotal = cart_total(cart)
     tier, rate, disc, final = apply_discount(purchases, name, subtotal)
     add_purchase(purchases, name, final, date)
@@ -294,7 +309,7 @@ def save_purchases(purchases, path):
 def load_purchases(path):
     """
     تقرأ المشتريات من ملف CSV.
-    السطور الخربانة بتنتجاهل وبنرجع عددها عشان ننبه المستخدم.
+    يتم تجاهل الأسطر غير الصالحة وإرجاع عددها لتنبيه المستخدم.
     ترجع tuple: (قائمة المشتريات، عدد السطور المرفوضة)
     """
     import csv
